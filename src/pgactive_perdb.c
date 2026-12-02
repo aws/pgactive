@@ -711,6 +711,7 @@ pgactive_maintain_db_workers(void)
 	CommitTransactionCommand();
 
 	list_free_deep(nodes_to_forget);
+	list_free_deep(rep_origin_to_remove);
 
 	/* If our own node is dead, don't start new connections to other nodes */
 	if (our_status == pgactive_NODE_STATUS_KILLED)
