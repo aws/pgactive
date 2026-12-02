@@ -1594,12 +1594,49 @@ pgactive_format_replident_name_sql(PG_FUNCTION_ARGS)
 
 
 /*
+ * Parse one unsigned decimal component of a version string starting at *p,
+ * advancing *p past it. ERRORs if there are no digits or the value exceeds
+ * 'max'.
+ */
+static int
+pgactive_parse_version_component(const char *version_str, const char **p,
+								 const char *what, int max)
+{
+	const char *s = *p;
+	int64		val = 0;
+
+	if (*s < '0' || *s > '9')
+		elog(ERROR, "unable to parse '%s' as a pgactive version number: expected digits for %s",
+			 version_str, what);
+
+	while (*s >= '0' && *s <= '9')
+	{
+		val = val * 10 + (*s++ - '0');
+		if (val > max)
+			elog(ERROR, "pgactive version number '%s' is out of range: %s must be at most %d",
+				 version_str, what, max);
+	}
+
+	*p = s;
+	return (int) val;
+}
+
+/*
  * You should prefer to use pgactive_version_num but if you can't
  * then this will be handy.
  *
- * ERRORs if the major/minor/rev can't be parsed.
+ * The accepted format is
  *
- * If subrev is absent or cannot be parsed returns -1 for subrev.
+ *		major.minor.rev[.subrev][anything]
+ *
+ * where each number is a plain run of decimal digits. Anything after the
+ * numbers is ignored (pgactive_version() appends "-<build date>-<git hash>").
+ * Minor and rev must be 0-99 and major must be small enough for the result to
+ * fit in an int.
+ *
+ * ERRORs if major/minor/rev can't be parsed or a number is out of range.
+ *
+ * If subrev is absent returns -1 for subrev.
  *
  * The return value is the pgactive version in pgactive_VERSION_NUM form.
  */
@@ -1607,18 +1644,39 @@ int
 pgactive_parse_version(const char *pgactive_version_str,
 					   int *o_major, int *o_minor, int *o_rev, int *o_subrev)
 {
-	int			nparsed,
-				major,
+	const char *p = pgactive_version_str;
+	int			major,
 				minor,
 				rev,
-				subrev;
+				subrev = -1;
 
-	nparsed = sscanf(pgactive_version_str, "%d.%d.%d.%d", &major, &minor, &rev, &subrev);
+	/*
+	 * The result is major * 10000 + minor * 100 + rev, so minor and rev must
+	 * fit in two digits each, and the largest major that can't overflow an int
+	 * is (INT32_MAX - 9999) / 10000, i.e. 214747 (with minor = rev = 99).
+	 */
+	major = pgactive_parse_version_component(pgactive_version_str, &p,
+											 "major", (PG_INT32_MAX - 9999) / 10000);
+	if (*p++ != '.')
+		elog(ERROR, "unable to parse '%s' as a pgactive version number: expected '.' after major",
+			 pgactive_version_str);
 
-	if (nparsed < 3)
-		elog(ERROR, "unable to parse '%s' as a pgactive version number", pgactive_version_str);
-	else if (nparsed < 4)
-		subrev = -1;
+	minor = pgactive_parse_version_component(pgactive_version_str, &p,
+											 "minor", 99);
+	if (*p++ != '.')
+		elog(ERROR, "unable to parse '%s' as a pgactive version number: expected '.' after minor",
+			 pgactive_version_str);
+
+	rev = pgactive_parse_version_component(pgactive_version_str, &p,
+										   "rev", 99);
+
+	/* Optional subrev; anything else after the numbers is ignored. */
+	if (p[0] == '.' && p[1] >= '0' && p[1] <= '9')
+	{
+		p++;
+		subrev = pgactive_parse_version_component(pgactive_version_str, &p,
+												  "subrev", PG_INT32_MAX);
+	}
 
 	if (o_major != NULL)
 		*o_major = major;
