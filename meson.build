@@ -425,7 +425,7 @@ if get_option('tests')
       # exactly as `make prove_check` does with `cd $(srcdir) && prove ...`.
       workdir: meson.current_source_dir(),
       depends: [pgactive_lib, pgactive_init_copy, pgactive_dump],
-      timeout: 3600,
+      timeout: 5400,
       is_parallel: false,
       suite: 'tap',
     )

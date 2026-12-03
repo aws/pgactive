@@ -606,14 +606,12 @@ pgactive_maintain_db_workers(void)
 
 				if (!we_were_dropped)
 				{
-					char		roname[256];
-
-					snprintf(roname, sizeof(roname), pgactive_REPORIGIN_ID_FORMAT,
-							 node->sysid, node->timeline, node->dboid, myid.dboid,
-							 EMPTY_REPLICATION_NAME);
-
 					oldcontext = MemoryContextSwitchTo(TopMemoryContext);
-					rep_origin_to_remove = lappend(rep_origin_to_remove, roname);
+					rep_origin_to_remove = lappend(rep_origin_to_remove,
+												   psprintf(pgactive_REPORIGIN_ID_FORMAT,
+															node->sysid, node->timeline,
+															node->dboid, myid.dboid,
+															EMPTY_REPLICATION_NAME));
 					MemoryContextSwitchTo(oldcontext);
 				}
 			}
