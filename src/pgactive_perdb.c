@@ -438,15 +438,12 @@ pgactive_maintain_db_workers(void)
 		HeapTuple	tuple;
 		pgactiveNodeId *node;
 		char	   *node_sysid_s;
-		MemoryContext oldcontext;
 
 		bool		isnull;
 
 		tuple = SPI_tuptable->vals[i];
 
-		oldcontext = MemoryContextSwitchTo(TopMemoryContext);
 		node = palloc(sizeof(pgactiveNodeId));
-		MemoryContextSwitchTo(oldcontext);
 
 		node_sysid_s = SPI_getvalue(tuple, SPI_tuptable->tupdesc, pgactive_NODES_ATT_SYSID);
 
@@ -556,6 +553,7 @@ pgactive_maintain_db_workers(void)
 			bool		we_were_dropped;
 			NameData	slot_name_dropped;	/* slot of the dropped node */
 			MemoryContext oldcontext;
+			pgactiveNodeId *forget;
 
 			/*
 			 * If a remote node (got) detached, we can easily drop their slot.
@@ -619,7 +617,9 @@ pgactive_maintain_db_workers(void)
 			}
 
 			oldcontext = MemoryContextSwitchTo(TopMemoryContext);
-			nodes_to_forget = lappend(nodes_to_forget, (void *) node);
+			forget = palloc(sizeof(pgactiveNodeId));
+			pgactive_nodeid_cpy(forget, node);
+			nodes_to_forget = lappend(nodes_to_forget, forget);
 			MemoryContextSwitchTo(oldcontext);
 		}
 	}
@@ -711,6 +711,7 @@ pgactive_maintain_db_workers(void)
 	CommitTransactionCommand();
 
 	list_free_deep(nodes_to_forget);
+	list_free_deep(rep_origin_to_remove);
 
 	/* If our own node is dead, don't start new connections to other nodes */
 	if (our_status == pgactive_NODE_STATUS_KILLED)
