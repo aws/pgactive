@@ -6,11 +6,13 @@ BEGIN
 	PERFORM E'\t\r\n\b\f';
 END;
 $$ LANGUAGE plpgsql IMMUTABLE  STRICT;
+SELECT pgactive.pgactive_wait_for_slots_confirmed_flush_lsn(NULL,NULL);
 \df+ test_fn
 \c regression
 \df+ test_fn
 
 ALTER FUNCTION test_fn(varchar, integer) SECURITY DEFINER CALLED ON NULL INPUT VOLATILE ROWS 1 COST 1;
+SELECT pgactive.pgactive_wait_for_slots_confirmed_flush_lsn(NULL,NULL);
 \df+ test_fn
 \c postgres
 \df+ test_fn
@@ -20,11 +22,13 @@ $$
 BEGIN
 END;
 $$ LANGUAGE plpgsql STABLE;
+SELECT pgactive.pgactive_wait_for_slots_confirmed_flush_lsn(NULL,NULL);
 \df+ test_fn
 \c regression
 \df+ test_fn
 
 DROP FUNCTION test_fn(varchar, integer);
+SELECT pgactive.pgactive_wait_for_slots_confirmed_flush_lsn(NULL,NULL);
 \df test_fn
 \c postgres
 \df test_fn

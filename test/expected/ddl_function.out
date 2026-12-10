@@ -6,6 +6,12 @@ BEGIN
 	PERFORM E'\t\r\n\b\f';
 END;
 $$ LANGUAGE plpgsql IMMUTABLE  STRICT;
+SELECT pgactive.pgactive_wait_for_slots_confirmed_flush_lsn(NULL,NULL);
+ pgactive_wait_for_slots_confirmed_flush_lsn 
+---------------------------------------------
+ 
+(1 row)
+
 \df+ test_fn
                                                                                                                   List of functions
  Schema |  Name   | Result data type |                              Argument data types                              | Type | Volatility | Parallel | Owner | Security | Access privileges | Language |          Source code           | Description 
@@ -30,6 +36,12 @@ $$ LANGUAGE plpgsql IMMUTABLE  STRICT;
 (1 row)
 
 ALTER FUNCTION test_fn(varchar, integer) SECURITY DEFINER CALLED ON NULL INPUT VOLATILE ROWS 1 COST 1;
+SELECT pgactive.pgactive_wait_for_slots_confirmed_flush_lsn(NULL,NULL);
+ pgactive_wait_for_slots_confirmed_flush_lsn 
+---------------------------------------------
+ 
+(1 row)
+
 \df+ test_fn
                                                                                                                   List of functions
  Schema |  Name   | Result data type |                              Argument data types                              | Type | Volatility | Parallel | Owner | Security | Access privileges | Language |          Source code           | Description 
@@ -58,6 +70,12 @@ $$
 BEGIN
 END;
 $$ LANGUAGE plpgsql STABLE;
+SELECT pgactive.pgactive_wait_for_slots_confirmed_flush_lsn(NULL,NULL);
+ pgactive_wait_for_slots_confirmed_flush_lsn 
+---------------------------------------------
+ 
+(1 row)
+
 \df+ test_fn
                                                                                                         List of functions
  Schema |  Name   | Result data type |                              Argument data types                              | Type | Volatility | Parallel | Owner | Security | Access privileges | Language | Source code | Description 
@@ -80,6 +98,12 @@ $$ LANGUAGE plpgsql STABLE;
 (1 row)
 
 DROP FUNCTION test_fn(varchar, integer);
+SELECT pgactive.pgactive_wait_for_slots_confirmed_flush_lsn(NULL,NULL);
+ pgactive_wait_for_slots_confirmed_flush_lsn 
+---------------------------------------------
+ 
+(1 row)
+
 \df test_fn
                        List of functions
  Schema | Name | Result data type | Argument data types | Type 
